@@ -1,97 +1,71 @@
-# Biomass — PPK-FIP
+# PPK-FIP
 
-Research code and accompanying materials for PPK-FIP, a kinetic modelling framework for lipase-catalysed sequential esterification. The project compares an initial two-step method with joint maximum a posteriori estimation using fingerprint-informed priors, pseudo-processivity and enzyme deactivation.
+**Pseudo-processive kinetics with a fingerprint-informed prior** for
+lipase-catalysed trimethylolpropane (TMP) esterification.
 
-本仓库包含论文的模型实现、拟合与验证代码、整理后的实验数据、已计算结果、绘图脚本以及中英文论文文件。
+Canonical repository: https://github.com/liProj/PPK-FIP
 
-## Repository contents
+The repository was renamed from `Biomass` to the method name to avoid confusion
+with the journal. The original analysis remains in the history at commit
+`01c5673083963887e8e5f47792dcddfa797dc96a`.
 
-| Path | Contents |
-| --- | --- |
-| `code/` | All 37 original analysis, modelling, plotting and reporting scripts |
-| `data/profiles.csv` | 198 rows parsed from the cited supplementary material, including profiles excluded from the main analysis |
-| `results/` | Saved fits, cross-validation predictions, diagnostics, ablations and simulation results |
-| `figures/` | Paper figures and alternative workflow illustrations |
-| `paper/` | Current English and Chinese LaTeX sources, tables, bibliography and PDFs |
-| `data_check.md` | Audit of reported quantities against the public data |
-| `screening.csv`, `screen_raw.csv`, `latest50_crossref.*` | Literature-screening records and metadata |
-| `report.docx` | Chinese experiment report |
+## Revised reproducibility package
 
-Downloaded literature PDFs, extracted reference texts, downloaded supplementary archives, old manuscript backups, runtime caches and logs are not tracked. They remain in the local working directory.
+Download [PPK-FIP-v2026.12.09.zip](PPK-FIP-v2026.12.09.zip), extract it, and
+follow [ENVIRONMENT.md](ENVIRONMENT.md). The archive includes revised source
+code, digitised input data, per-observation predictions, 10-seed predictions,
+all six forward-window scores, numerical audits and exact environment locks.
+It preserves the validated December 7 numerical evidence under a method-named
+December 9 packaging version.
 
-## Installation
+```sh
+cd PPK-FIP-v2026.12.09
+python -m pip install -r requirements-tables.txt
+python verify_files.py
+python reproduce_tables.py
+```
 
-Use a Python environment compatible with NumPy, SciPy and Numba. Python 3.11 or 3.12 is a reasonable starting point; the original environment was not locked and exact package versions are not recorded.
+This quick path regenerates the reported tables without training or a GPU.
+It checks source-equal LOTO RMSE (ORIG 2.6210593858; PPK-FIP 2.1184570037),
+4/4 improved sources, 109/145 improved time folds, and every supplied
+method/window score. It writes `regenerated/validation.json`.
 
-~~~bash
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell alternative: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-~~~
+| Training window | ORIG | PPK-FIP | ORIG-GP | PPK-FIP-GP |
+|---|---:|---:|---:|---:|
+| 35% | 10.42 | 18.79 | 10.41 | 18.83 |
+| 40% | 9.70 | 11.50 | 9.85 | 11.51 |
+| 50% | 8.12 | 8.13 | 8.17 | 8.14 |
+| 60% | 6.53 | 6.75 | 6.67 | 6.75 |
+| 65% | 6.73 | 6.75 | 6.84 | 6.70 |
+| 70% | 6.15 | 5.91 | 6.22 | 5.88 |
 
-For GP, MLP, TabICL and neural ODE baselines, also install:
+Scores are equal-source means of profile RMSE in molar percentage points.
+The 35% window includes eight eligible profiles; other windows include nine.
+LOTO PPK-FIP-GP/ORIG-GP RMSE is 1.53/1.59. Short windows remain a challenging
+extrapolation setting; the hybrid is not uniformly better than ORIG-GP.
+Source-level inference is limited to four literature sources; see the package
+README for conditional intervals and exact-test resolution.
 
-~~~bash
-python -m pip install -r requirements-ml.txt
-~~~
+## Environment and traceability
 
-TabICL may download pretrained weights on first use. PDF compilation additionally requires Tectonic on PATH, its LaTeX resources and the fonts requested by the manuscript. The shell rebuild script requires Bash (for example, Linux, WSL or Git Bash).
+[ENVIRONMENT.md](ENVIRONMENT.md) documents Python, hardware, dependencies,
+reproduction commands, Linux requirements and the separately acquired TabICL
+checkpoint. [requirements.lock](requirements.lock) and
+[requirements-core.lock](requirements-core.lock) preserve the scientific run's
+resolved package versions. [SHA256SUMS.txt](SHA256SUMS.txt) identifies the archive;
+its internal SHA256SUMS.json covers individual files. Downloaded copies can be
+verified and retained independently of the hosting service.
 
-## Quick start
+## Initial analysis
 
-Run commands from the repository root:
+The root [code](code), [data](data), [figures](figures), [results](results) and
+[paper](paper) directories preserve the initial analysis. Its original
+dependency lists are requirements.txt and requirements-ml.txt. Use the revised
+package for the updated source-held-out selection, source-equal statistics and
+six forward windows; do not mix the two sets of scores or manuscripts.
 
-~~~bash
-python code/verify_data.py
-~~~
-
-To rebuild summaries, tables, figures, manuscript PDFs and the Word report from the saved results:
-
-~~~bash
-bash code/finalize.sh
-~~~
-
-The rebuild updates generated outputs. It does not rerun all expensive fitting and cross-validation experiments. It uses `python` and `tectonic` from PATH; set `PYTHON` and `TECTONIC` to override their executable paths.
-
-## Experiment entry points
-
-| Task | Script |
-| --- | --- |
-| Initial fingerprint and dynamic fits | `code/repro.py`, `code/repro_compare.py` |
-| Identifiability and solver diagnostics | `code/diagnostics.py` |
-| Joint fits and final parameters | `code/insample.py`, `code/final_fit.py`, `code/ci.py` |
-| Cross-validation and forward extrapolation | `code/cv.py`, `code/cv_all.py`, `code/cv_map.py` |
-| Component ablation, pooling and hybrid models | `code/cv_ablate.py`, `code/cv_pooled.py`, `code/cv_hybrid.py` |
-| Data-driven baselines | `code/blackbox.py` |
-| Cross-condition transfer and parameter recovery | `code/transfer.py`, `code/sim.py` |
-| Model selection and result summaries | `code/select_eval.py`, `code/analysis.py`, `code/ablation.py` |
-
-Scripts with a protocol argument use `loto` for leave-one-time-point-out validation and `fcst` for forward extrapolation. Example commands (these recompute and overwrite corresponding result files):
-
-~~~bash
-python code/cv_all.py loto
-python code/cv_all.py fcst
-python code/blackbox.py loto GP,MLP-ens,TabICL,NODE 4
-python code/transfer.py
-python code/sim.py 60
-~~~
-
-Many fitting scripts use multiprocessing. The scripts that read `NPROC` accept it as an environment variable; some other scripts specify their worker count directly. See each script for its arguments and prerequisites. The saved `results/` files allow inspection without rerunning the full experiment suite.
-
-## Data provenance
-
-The experimental profiles are derived from the supplementary tables of Nishimura et al., *A Semi-Mechanistic Approach to Modeling Lipase-Catalyzed Processes with Multiple Competing Reactions*, **Biomass** 2026, 6, 12. [DOI: 10.3390/biomass6010012](https://doi.org/10.3390/biomass6010012). The source study in turn attributes the experimental datasets to the studies identified in `data/profiles.csv` and the manuscript bibliography.
-
-The parsed CSV is included. To re-extract it, download the supplementary PDF from the source article and place it at:
-
-~~~text
-supp/biomass-06-00012-s001/biomass-4043327-supplementary.pdf
-~~~
-
-Then run `python code/parse_supp.py`. The literature-screening utility uses locally downloaded reference texts in `texts/`; those downloads are not part of this repository.
-
-## Publication check
-
-Before the initial GitHub upload, all 36 Python files were checked for syntax, and the baseline model was checked for data loading, finite predictions and conservation of total TMP species. The full experiment suite was not rerun for this upload. The dependency lists are inferred from source imports, not an exact environment lock.
+The concentration profiles derive from the supplementary tables of
+Nishimura et al. (2026), [DOI: 10.3390/biomass6010012](https://doi.org/10.3390/biomass6010012),
+which credit the underlying experimental studies. The input CSV and source
+provenance are included. No new licence grant is made by this packaging update;
+existing third-party rights remain applicable.
